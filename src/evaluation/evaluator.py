@@ -25,41 +25,102 @@ class EvalCase:
 
 
 DEFAULT_BENCHMARK = [
+    # ==========================================
+    # "Attention Is All You Need" (Transformer)
+    # ==========================================
+
+    # Text queries
     EvalCase(
-        question="What is the overall GDP growth rate mentioned in the report?",
+        question="What is the Transformer model and how does it differ from previous sequence transduction models?",
         modality="text",
         difficulty="easy",
-        expected_keywords=["GDP", "growth", "percent", "%"],
+        expected_answer="The Transformer is a network architecture based solely on attention mechanisms, dispensing with recurrence and convolutions entirely. Unlike previous models that use recurrent or convolutional layers, the Transformer relies on multi-headed self-attention to draw global dependencies between input and output.",
+        expected_keywords=["Transformer", "attention", "recurrence", "convolution", "self-attention", "encoder", "decoder"],
     ),
     EvalCase(
-        question="What are the key fiscal indicators shown in the summary table?",
+        question="How does multi-head attention work in the Transformer?",
+        modality="text",
+        difficulty="medium",
+        expected_answer="Multi-head attention projects queries, keys, and values h times with different learned linear projections, performs attention on each in parallel, then concatenates and projects the results. This allows the model to attend to information from different representation subspaces at different positions.",
+        expected_keywords=["multi-head", "queries", "keys", "values", "parallel", "projection", "concatenate", "subspace"],
+    ),
+
+    # Table queries
+    EvalCase(
+        question="What BLEU score did the big Transformer model achieve on the English-to-German translation task?",
+        modality="table",
+        difficulty="easy",
+        expected_answer="The big Transformer model achieved a BLEU score of 28.4 on the English-to-German (EN-DE) translation task.",
+        expected_keywords=["28.4", "BLEU", "English", "German"],
+    ),
+    EvalCase(
+        question="How do the training costs of the Transformer compare to other models listed in Table 3?",
         modality="table",
         difficulty="medium",
-        expected_keywords=["fiscal", "deficit", "revenue", "expenditure"],
+        expected_answer="The Transformer models require significantly less training compute than previous models. The base model uses 3.3 x 10^18 FLOPs and the big model uses 2.3 x 10^19 FLOPs, compared to much higher costs for ConvS2S and other recurrent models.",
+        expected_keywords=["training", "cost", "FLOP", "base", "big"],
     ),
+
+    # Image/figure queries
     EvalCase(
-        question="What trend does the inflation chart show over the past 5 years?",
+        question="What does the Transformer architecture diagram show about the encoder-decoder structure?",
         modality="image",
         difficulty="medium",
-        expected_keywords=["inflation", "trend", "increase", "decrease"],
+        expected_answer="The architecture diagram shows the Transformer has a stacked encoder on the left and decoder on the right. The encoder has multi-head self-attention and feed-forward layers. The decoder adds a masked multi-head attention layer and attends to the encoder output.",
+        expected_keywords=["encoder", "decoder", "multi-head", "attention", "feed-forward", "stack", "layer"],
     ),
     EvalCase(
-        question="How does the debt-to-GDP ratio compare to the regional average?",
+        question="What do the attention visualization figures show about what the model learns?",
+        modality="image",
+        difficulty="hard",
+        expected_answer="The attention visualizations show that different attention heads learn different tasks. Some heads attend to syntactic structure, others to long-range dependencies. The figures show attention patterns for specific words, demonstrating the model learns meaningful linguistic relationships.",
+        expected_keywords=["attention", "head", "learn", "pattern", "word"],
+    ),
+
+    # Cross-modal queries
+    EvalCase(
+        question="How does reducing the attention key size affect model quality according to both the text explanation and Table 3?",
         modality="cross-modal",
         difficulty="hard",
-        expected_keywords=["debt", "GDP", "ratio", "regional", "average"],
+        expected_answer="According to Table 3 rows (B) and the text, reducing the attention key dimension dk hurts model quality. The text explains this suggests that determining compatibility is not easy and that a more sophisticated compatibility function than dot product may be beneficial.",
+        expected_keywords=["key", "dimension", "quality", "Table 3", "compatibility", "dot product"],
+    ),
+
+    # ==========================================
+    # Agentic AI Paper
+    # ==========================================
+
+    # Text queries
+    EvalCase(
+        question="What is the difference between an AI Agent and Agentic AI?",
+        modality="text",
+        difficulty="easy",
+        expected_answer="An AI Agent is a self-contained autonomous system designed to accomplish a goal, operating primarily in isolation. Agentic AI is the broader field concerned with creating systems that exhibit agency, often involving orchestration of Multi-Agent Systems where multiple specialized agents work together.",
+        expected_keywords=["agent", "autonomous", "agentic", "multi-agent", "orchestration", "goal"],
     ),
     EvalCase(
-        question="What policy recommendations does the report make regarding monetary policy?",
+        question="What are the key capabilities that define modern agentic AI systems?",
         modality="text",
         difficulty="medium",
-        expected_keywords=["policy", "monetary", "recommend"],
+        expected_answer="Modern agentic AI systems are defined by capabilities such as proactive planning, contextual memory, sophisticated tool use, and the ability to adapt their behavior based on environmental feedback.",
+        expected_keywords=["planning", "memory", "tool", "adapt", "feedback", "autonomous"],
     ),
+
+    # Table queries
     EvalCase(
-        question="What is the unemployment rate and how has it changed?",
+        question="What agentic AI frameworks or platforms are compared in the paper?",
         modality="table",
-        difficulty="easy",
-        expected_keywords=["unemployment", "rate", "%"],
+        difficulty="medium",
+        expected_keywords=["framework", "platform", "agent", "comparison"],
+    ),
+
+    # Cross-modal queries
+    EvalCase(
+        question="How do single-agent and multi-agent architectures differ according to the paper's diagrams and descriptions?",
+        modality="cross-modal",
+        difficulty="hard",
+        expected_answer="Single-agent systems operate independently to complete a task from start to finish. Multi-agent systems orchestrate multiple specialized agents that coordinate and communicate to solve problems too complex for a single agent.",
+        expected_keywords=["single", "multi", "agent", "coordinate", "specialize", "orchestrat"],
     ),
 ]
 
