@@ -1,0 +1,12 @@
+.env
+__pycache__/
+*.pyc
+qdrant_storage/
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+documents/*.pdf
+extracted_images/
+.DS_Store
