@@ -1,5 +1,6 @@
 .env
 *.json
+!evaluation_report.json
 __pycache__/
 *.pyc
 qdrant_storage/

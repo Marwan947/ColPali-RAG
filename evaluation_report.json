@@ -1,0 +1,265 @@
+{
+  "overall_score": 0.829,
+  "total_cases": 11,
+  "avg_latency": 7.5,
+  "citation_rate": 0.818,
+  "avg_keyword_recall": 0.663,
+  "extracted_text_usage": 1.0,
+  "by_modality": {
+    "text": 0.854,
+    "table": 0.813,
+    "image": 0.931,
+    "cross-modal": 0.7
+  },
+  "detailed_results": [
+    {
+      "question": "What is the Transformer model and how does it differ from previous sequence transduction models?",
+      "modality": "text",
+      "difficulty": "easy",
+      "answer": "The Transformer is a sequence transduction model that relies entirely on an attention mechanism, eschewing recurrence and convolutional layers, which were commonly used in previous encoder-decoder architectures [Page 2, Page 10].\n\nKey differences and characteristics of the Transformer:\n*   **Attention-based**: Unlike recurrent neural networks (RNNs) and long short-term memory (LSTMs) which are state-of-the-art in sequence modeling and transduction problems, the Transformer relies solely on an attention mechanism to draw global dependencies between input and output [Page 2].\n*   **Parallelization**: It allows for significantly more parallelization during training compared to recurrent models, which are inherently sequential due to their reliance on previous hidden states [Page 2].\n*   **Computational Efficiency**: For dependencies between distant positions, the Transformer reduces the number of operations to a constant, whereas models like ConvS2S have a linear growth and ByteNet a logarithmic growth [Page 2].\n*   **Performance**: The Transformer can achieve a new state-of-the-art in translation quality after being trained for as little as twelve hours on eight P100 GPUs [Page 2]. It also trains significantly faster than architectures based on recurrent or convolutional layers for translation tasks [Page 10].\n*   **Multi-headed Self-Attention**: It uses multi-headed self-attention to jointly attend to information from different representation subspaces at different positions, counteracting the reduced effective resolution from averaging attention-weighted positions [Page 2, Page 5].\n*   **Applications of Attention**: The Transformer uses multi-head attention in three ways: in \"encoder-decoder attention\" layers, in the encoder's self-attention layers, and in the decoder's self-attention layers, where it prevents leftward information flow to preserve auto-regressive property [Page 5].",
+      "pages_retrieved": [
+        10,
+        2,
+        5
+      ],
+      "citations_count": 3,
+      "has_citation": true,
+      "has_extracted_text": true,
+      "not_found": false,
+      "keyword_recall": 1.0,
+      "rouge": {
+        "rouge1": 0.257,
+        "rouge2": 0.162,
+        "rougeL": 0.161
+      },
+      "score": 1.0,
+      "latency_seconds": 10.17
+    },
+    {
+      "question": "How does multi-head attention work in the Transformer?",
+      "modality": "text",
+      "difficulty": "medium",
+      "answer": "Multi-head attention allows the Transformer model to jointly attend to information from different representation subspaces at different positions [Page 5].\n\nHere's how it works:\n1.  **Parallel Attention",
+      "pages_retrieved": [
+        3,
+        5,
+        10
+      ],
+      "citations_count": 3,
+      "has_citation": true,
+      "has_extracted_text": true,
+      "not_found": false,
+      "keyword_recall": 0.375,
+      "rouge": {
+        "rouge1": 0.535,
+        "rouge2": 0.377,
+        "rougeL": 0.479
+      },
+      "score": 0.75,
+      "latency_seconds": 9.77
+    },
+    {
+      "question": "What BLEU score did the big Transformer model achieve on the English-to-German translation task?",
+      "modality": "table",
+      "difficulty": "easy",
+      "answer": "The big Transformer model achieved a BLEU score of 28.4 on the English-to-German translation task [Page 8].",
+      "pages_retrieved": [
+        8,
+        9,
+        1
+      ],
+      "citations_count": 3,
+      "has_citation": true,
+      "has_extracted_text": true,
+      "not_found": false,
+      "keyword_recall": 1.0,
+      "rouge": {
+        "rouge1": 0.9,
+        "rouge2": 0.842,
+        "rougeL": 0.9
+      },
+      "score": 1.0,
+      "latency_seconds": 5.31
+    },
+    {
+      "question": "How do the training costs of the Transformer compare to other models listed in Table 3?",
+      "modality": "table",
+      "difficulty": "medium",
+      "answer": "Based on Table 2, the Transformer models generally have lower training costs compared to other models.\n\nFor English-to-German (EN-DE) translation:\n*   The **",
+      "pages_retrieved": [
+        8,
+        9,
+        10
+      ],
+      "citations_count": 3,
+      "has_citation": false,
+      "has_extracted_text": true,
+      "not_found": false,
+      "keyword_recall": 0.6,
+      "rouge": {
+        "rouge1": 0.388,
+        "rouge2": 0.092,
+        "rougeL": 0.239
+      },
+      "score": 0.64,
+      "latency_seconds": 7.92
+    },
+    {
+      "question": "What does the Transformer architecture diagram show about the encoder-decoder structure?",
+      "modality": "image",
+      "difficulty": "medium",
+      "answer": "The Transformer architecture diagram (Figure 1) illustrates an encoder-decoder structure [Page 3].\n\n**Encoder:**\n*   The encoder is shown on the left side of the diagram and consists of a stack of 'Nx' identical layers [Page 3, Figure 1].\n*   Each encoder layer contains two sub-layers: a Multi-Head Attention mechanism and a Feed Forward network [Page 3, Figure 1].\n*   Residual connections (\"Add & Norm\") are applied around each sub-layer [Page 3, Figure 1].\n*   Input embeddings and positional encoding are fed into the bottom of the encoder stack [Page 3, Figure 1].\n\n**Decoder:**\n*   The decoder is shown on the right side of the diagram and also consists of a stack of 'Nx' identical layers [Page 3, Figure 1].\n*   Each decoder layer contains three sub-layers: a masked Multi-Head Attention, a second Multi-Head Attention (which performs attention over the output of the encoder stack), and a Feed Forward network [Page 3, Figure 1].\n*   Residual connections (\"Add & Norm\") are applied around each sub-layer [Page 3, Figure 1].\n*   Output embeddings and positional encoding are fed into the bottom of the decoder stack [Page 3, Figure 1].\n*   The output of the decoder stack passes through a Linear layer and then a Softmax layer to produce probabilities [Page 3, Figure 1].\n\n**Connection between Encoder and Decoder:**\n*   The output of the encoder stack feeds into the second Multi-Head Attention sub-layer within each decoder layer [Page 3, Figure 1]. This is referred to as \"encoder-decoder attention\" in the text [Page 5].",
+      "pages_retrieved": [
+        3,
+        2,
+        5
+      ],
+      "citations_count": 3,
+      "has_citation": true,
+      "has_extracted_text": true,
+      "not_found": false,
+      "keyword_recall": 0.857,
+      "rouge": {
+        "rouge1": 0.266,
+        "rouge2": 0.124,
+        "rougeL": 0.205
+      },
+      "score": 0.943,
+      "latency_seconds": 7.51
+    },
+    {
+      "question": "What do the attention visualization figures show about what the model learns?",
+      "modality": "image",
+      "difficulty": "hard",
+      "answer": "The attention visualization figures show that the model learns several aspects of language processing:\n*   **Long-distance dependencies:** Figure 3 demonstrates that many attention heads can identify and attend to distant dependencies, such as the verb 'making' completing the phrase 'making...more difficult' [Page 13].\n*   **Anaphora resolution:** Figure 4 illustrates that certain attention heads are involved in anaphora resolution, showing how the word 'its' connects to its referent, like 'Law' or 'application'. The attentions for 'its' are described as very sharp [Page 14].\n*   **Specialized tasks related to sentence structure",
+      "pages_retrieved": [
+        13,
+        14,
+        15
+      ],
+      "citations_count": 3,
+      "has_citation": true,
+      "has_extracted_text": true,
+      "not_found": false,
+      "keyword_recall": 0.8,
+      "rouge": {
+        "rouge1": 0.4,
+        "rouge2": 0.13,
+        "rougeL": 0.24
+      },
+      "score": 0.92,
+      "latency_seconds": 7.09
+    },
+    {
+      "question": "How does reducing the attention key size affect model quality according to both the text explanation and Table 3?",
+      "modality": "cross-modal",
+      "difficulty": "hard",
+      "answer": "According to the text, reducing the attention key size ($d_k$) \"hurts model quality\" [Page 9].\n\nTable 3 provides specific data to support this claim:\n*   The base model has a $d_k$ of 64, with a PPL (dev) of 4.92 and a BLEU (dev) of 25.8 [Page 9].\n*   When $d_k$ is reduced to 32 (row B), the PPL (dev) increases to 5.01 and the BLEU (dev) decreases to 25.4 [Page 9].\n*   When $d_k$ is further reduced to 16 (row B), the PPL (dev) increases to 5.16 and the BLEU (dev) decreases to 25.1 [Page 9].\n\nBoth an increase in perplexity (PPL) and a decrease in BLEU score indicate a reduction in model quality.",
+      "pages_retrieved": [
+        9,
+        5,
+        7
+      ],
+      "citations_count": 3,
+      "has_citation": true,
+      "has_extracted_text": true,
+      "not_found": false,
+      "keyword_recall": 0.5,
+      "rouge": {
+        "rouge1": 0.258,
+        "rouge2": 0.137,
+        "rougeL": 0.184
+      },
+      "score": 0.8,
+      "latency_seconds": 7.49
+    },
+    {
+      "question": "What is the difference between an AI Agent and Agentic AI?",
+      "modality": "text",
+      "difficulty": "easy",
+      "answer": "Agentic AI refers to the overarching field or concept of artificial intelligence systems that exhibit agency and autonomy, requiring specific policy frameworks to address their ethical and governance implications [Page 32",
+      "pages_retrieved": [
+        32,
+        1,
+        19
+      ],
+      "citations_count": 3,
+      "has_citation": true,
+      "has_extracted_text": true,
+      "not_found": false,
+      "keyword_recall": 0.333,
+      "rouge": {
+        "rouge1": 0.267,
+        "rouge2": 0.11,
+        "rougeL": 0.213
+      },
+      "score": 0.733,
+      "latency_seconds": 7.48
+    },
+    {
+      "question": "What are the key capabilities that define modern agentic AI systems?",
+      "modality": "text",
+      "difficulty": "medium",
+      "answer": "Modern agentic AI systems are defined by capabilities such as proactive planning, contextual memory, sophisticated tool use, and the ability to adapt their behavior based on environmental feedback [Page 2].",
+      "pages_retrieved": [
+        2,
+        21,
+        3
+      ],
+      "citations_count": 3,
+      "has_citation": true,
+      "has_extracted_text": true,
+      "not_found": false,
+      "keyword_recall": 0.833,
+      "rouge": {
+        "rouge1": 0.966,
+        "rouge2": 0.964,
+        "rougeL": 0.966
+      },
+      "score": 0.933,
+      "latency_seconds": 3.62
+    },
+    {
+      "question": "What agentic AI frameworks or platforms are compared in the paper?",
+      "modality": "table",
+      "difficulty": "medium",
+      "answer": "The paper introduces a dual-paradigm framework that categorizes agentic systems into Symbolic/Classical and Neural/Generative paradigms [Page 1].\n\nWithin the Neural Paradigm Evolution, the paper",
+      "pages_retrieved": [
+        35,
+        44,
+        1
+      ],
+      "citations_count": 3,
+      "has_citation": true,
+      "has_extracted_text": true,
+      "not_found": false,
+      "keyword_recall": 0.5,
+      "rouge": {},
+      "score": 0.8,
+      "latency_seconds": 8.34
+    },
+    {
+      "question": "How do single-agent and multi-agent architectures differ according to the paper's diagrams and descriptions?",
+      "modality": "cross-modal",
+      "difficulty": "hard",
+      "answer": "According to the provided documents, the differences between single-agent and multi-agent architectures are primarily in their structure, problem-solving approach, and how functionality emerges:\n\n**Multi-Agent Architecture:**\n",
+      "pages_retrieved": [
+        13,
+        1,
+        41
+      ],
+      "citations_count": 3,
+      "has_citation": false,
+      "has_extracted_text": true,
+      "not_found": false,
+      "keyword_recall": 0.5,
+      "rouge": {
+        "rouge1": 0.29,
+        "rouge2": 0.067,
+        "rougeL": 0.194
+      },
+      "score": 0.6,
+      "latency_seconds": 7.75
+    }
+  ]
+}

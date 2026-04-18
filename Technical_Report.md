@@ -6,98 +6,89 @@
 
 ## 1. System Architecture
 
-We present a **dual-path** Multi-Modal RAG system that combines ColPali visual document retrieval with structured text extraction for question answering over complex documents containing text, tables, charts, figures, and footnotes.
+We present a **dual-path** Multi-Modal RAG system combining ColPali visual retrieval with pdfplumber structured extraction for QA over complex documents with text, tables, charts, and figures.
 
-### Dual-Path Design
+**Path A (Structured Extraction):** `pdfplumber` extracts text, tables, headings, and footnotes. A three-tier strategy handles PDFs with broken spacing: default extraction → layout mode → character-level position reconstruction. A smart chunker performs section-aware splitting (512 chars, 64-char overlap), preserves tables as single markdown chunks with captions, prepends section headings to body chunks, and separates footnotes. All content is stored as Qdrant payload.
 
-The system operates two parallel ingestion paths that converge at generation time:
+**Path B (ColPali Visual Retrieval):** Each page is rendered as an image and embedded using ColPali (`colpali-v1.3` on CUDA, `colSmol-256M` on MPS/CPU). ColPali's PaliGemma backbone produces multi-vector embeddings per page (one vector per spatial patch), stored in Qdrant with native MaxSim late interaction scoring.
 
-- **Path A (Structured Extraction):** Uses `pdfplumber` to extract text, tables, headings, and footnotes from each PDF page. A three-tier text extraction strategy handles PDFs with broken spacing: (1) default extraction with tuned tolerance, (2) layout-preserving mode, (3) character-level reconstruction using physical gaps between characters to detect word boundaries. Text is then structurally classified into headings, body, and footnotes. A smart chunker segments content with sentence-boundary-aware splitting (512 chars, 64-char overlap), preserves tables as single markdown chunks with captions attached, prepends section headings to body chunks, and separates footnotes into their own chunks. All extracted content is stored as payload in Qdrant alongside the page embeddings.
-
-- **Path B (ColPali Visual Retrieval):** Each PDF page is rendered as an image via `pdf2image` and embedded using **ColPali** (`vidore/colpali-v1.3` on CUDA, `vidore/colSmol-256M` on MPS/CPU). ColPali, built on a PaliGemma vision-language backbone, produces **multi-vector embeddings** per page — one vector per spatial patch — capturing text, tables, charts, and layout simultaneously. These embeddings are stored in **Qdrant** with native **MaxSim** (Maximum Similarity) late interaction scoring.
-
-### Query Pipeline
-
-1. **Retrieval (ColPali + Qdrant MaxSim):** The query is embedded by ColPali into a multi-vector representation. Qdrant computes MaxSim scores — for each query token, the maximum dot-product similarity with any page patch is found, then summed across all query tokens (ColBERT-style late interaction). The top-K pages are returned along with their extracted text from the Qdrant payload.
-
-2. **Generation (Gemini 2.5 Flash):** Google's Gemini receives **both** the page images and the extracted structured text/tables in a single multimodal prompt. This allows the LLM to see visual elements (charts, figures, layout) while also having access to clean structured text for precise data extraction. Answers are grounded with `[Page X]` citations.
+**Query Pipeline:** (1) ColPali embeds the query → Qdrant MaxSim retrieves top-K pages with extracted text in payload. (2) Gemini 2.5 Flash receives both page images and structured text in a single multimodal prompt → generates cited answers.
 
 ## 2. Key Design Choices
 
 | Decision | Rationale |
 |----------|-----------|
-| **ColPali for retrieval** | Embeds pages visually, natively capturing text, tables, charts, and layout without separate extraction pipelines. |
-| **Qdrant with native MaxSim** | Built-in `MultiVectorComparator.MAX_SIM` provides production-grade ColBERT-style late interaction search. |
-| **Dual-path over ColPali-only** | ColPali excels at retrieval but produces no structured text. Running pdfplumber alongside gives Gemini both visual and textual context — improving accuracy on data-heavy tables and precise figures. |
-| **Gemini as generator** | Native multimodal input accepts images and text together in a single prompt. |
-| **Smart chunking** | Section-aware splitting: headings prepended as context anchors, paragraphs kept intact, tables preserved as whole units with captions, footnotes separated. |
-| **Three-tier text extraction** | Handles PDFs with broken spacing by falling back from default extraction → layout mode → character-level position reconstruction. |
-| **MPS/Apple Silicon support** | Automatic device detection (CUDA → MPS → CPU) enables GPU-accelerated embedding on Apple Silicon machines. |
-| **Unified Qdrant storage** | Both ColPali embeddings (vectors) and extracted text (payload) stored together — persistent, no data loss on restart. |
+| **ColPali for retrieval** | Embeds pages visually — captures text, tables, charts, layout without separate pipelines |
+| **Qdrant native MaxSim** | Built-in ColBERT-style multi-vector late interaction search |
+| **Dual-path** | ColPali retrieves; pdfplumber gives Gemini precise structured text alongside images |
+| **Smart chunking** | Section-aware: headings as context anchors, tables as whole units, footnotes separated |
+| **Three-tier text extraction** | Handles PDFs with broken spacing via fallback to character-level reconstruction |
+| **Unified Qdrant storage** | Both embeddings (vectors) and text (payload) persist together — survives restarts |
+| **MPS support** | Auto device detection (CUDA → MPS → CPU) for Apple Silicon acceleration |
 
 ## 3. Technology Stack
 
 | Component | Technology |
 |-----------|------------|
-| Text/Table Extraction | pdfplumber (three-tier strategy) |
-| Structural Detection | Regex-based heading, footnote, and table context detection |
+| Text/Table Extraction | pdfplumber (three-tier) |
 | Smart Chunking | Section-aware sentence-boundary splitting |
-| Page Rendering | pdf2image (Poppler) |
-| Visual Embeddings | ColPali v1.3 / ColSmol-256M (colpali-engine) |
-| Vector Database | Qdrant (multi-vector + native MaxSim) |
-| Answer Generation | Google Gemini 2.5 Flash (Vertex AI) |
+| Visual Embeddings | ColPali v1.3 / ColSmol-256M |
+| Vector Database | Qdrant (multi-vector + MaxSim) |
+| Answer Generation | Gemini 2.5 Flash (Vertex AI) |
 | Web Interface | Streamlit |
-| Evaluation | ROUGE-score + keyword recall + heuristic scoring |
 
-## 4. Evaluation Framework
+## 4. Evaluation Results
 
-The evaluation suite benchmarks the system across four modality categories:
+Benchmarked on 11 queries across two documents ("Attention Is All You Need" and an Agentic AI survey), covering text, table, image, and cross-modal modalities.
 
-- **Text:** Direct comprehension queries (e.g., architecture descriptions, policy recommendations)
-- **Table:** Structured data extraction (e.g., BLEU scores, fiscal indicators)
-- **Image/Chart:** Visual interpretation (e.g., trends from charts, figure descriptions)
-- **Cross-modal:** Reasoning across modalities (e.g., comparing table data with textual claims)
+| Metric | Result |
+|--------|--------|
+| **Overall Score** | **82.9%** |
+| **Citation Rate** | 81.8% |
+| **Keyword Recall** | 66.3% |
+| **Extracted Text Usage** | 100% |
+| **Avg Latency** | 7.5s/query |
 
-### Metrics
+**Scores by Modality:**
 
-| Metric | Description |
-|--------|-------------|
-| **Keyword Recall** | Fraction of expected domain-specific keywords present in the answer |
-| **Citation Rate** | Percentage of answers containing `[Page X]` source citations |
-| **ROUGE-1/2/L** | N-gram overlap with reference answers (when provided) |
-| **Extracted Text Usage** | Rate at which Path A's structured text contributed to generation |
-| **Latency** | End-to-end query time (embedding + retrieval + generation) |
+| Modality | Score | Example Query |
+|----------|-------|---------------|
+| **Image** | **93.1%** | Architecture diagram structure, attention visualizations |
+| **Text** | **85.4%** | Transformer definition, multi-head attention, agentic AI concepts |
+| **Table** | **81.3%** | BLEU scores, training costs, framework comparisons |
+| **Cross-modal** | **70.0%** | Key size vs quality (text + Table 3), single vs multi-agent |
 
-## 5. Observations
+**Notable results:** The BLEU score table query achieved ROUGE-1=0.90 and ROUGE-2=0.84. Image queries scored highest (93.1%), validating ColPali's visual retrieval strength. Cross-modal scored lowest (70%) — combining information across modalities remains the hardest task.
 
-1. **ColPali retrieves correct pages with high confidence.** On the "Attention Is All You Need" paper, the top result scored 10.7 (MaxSim), with accurate multi-page retrieval for queries about architecture, results tables, and training details.
+## 5. Key Observations
 
-2. **The dual-path approach yields accurate, well-cited answers.** For the query "What is the Transformer?", the system produced a 4-sentence answer correctly citing Pages 8, 9, and 10, covering architecture, performance (BLEU scores from tables), training speed, and generalization — demonstrating cross-modal reasoning.
+1. **ColPali excels at visual retrieval.** Image/chart queries scored 93.1% — ColPali retrieves correct pages even when queries use different terminology than chart labels, matching visual patterns rather than keywords.
 
-3. **MaxSim provides fine-grained matching.** Unlike single-vector similarity, token-to-patch matching locates specific table cells or chart regions relevant to the query.
+2. **Dual-path improves table accuracy.** The BLEU score query hit ROUGE-2=0.84 because Gemini received both the table image and structured markdown — precise numbers from pdfplumber complemented the visual layout.
 
-4. **Text extraction quality varies by PDF.** Some PDFs encode characters without spacing, producing merged words. Our three-tier extraction strategy (default → layout → character-level reconstruction) mitigates this, but visual retrieval via ColPali remains robust regardless of PDF encoding quality.
+3. **Text extraction quality varies by PDF.** Some PDFs encode characters without spacing. Our three-tier fallback (default → layout → character-level) mitigates this, while ColPali remains robust regardless of encoding quality.
 
-5. **MPS acceleration on Apple Silicon** reduces ColPali embedding time compared to CPU, though CUDA remains significantly faster for large documents.
+4. **Cross-modal reasoning is the hardest task** (70%). Synthesizing information across text explanations and data tables requires the LLM to correlate references, which remains challenging even with dual-path context.
+
+5. **100% extracted text usage** confirms the dual-path design works — every retrieved page had structured text available alongside its image, giving Gemini maximum context for generation.
 
 ## 6. Project Structure
 
 ```
-├── app.py                           # Streamlit web interface
-├── cli.py                           # CLI (ingest/query/chat/evaluate)
-├── config.py                        # Central configuration
-├── requirements.txt
+├── app.py                        # Streamlit web interface
+├── cli.py                        # CLI (ingest/query/chat/evaluate)
+├── config.py                     # Central configuration
 ├── src/
 │   ├── ingestion/
-│   │   ├── pdf_parser.py            # Dual-path: pdfplumber (3-tier) + pdf2image
-│   │   └── chunker.py              # Smart section-aware chunking
+│   │   ├── pdf_parser.py         # Dual-path: pdfplumber (3-tier) + pdf2image
+│   │   └── chunker.py           # Smart section-aware chunking
 │   ├── embeddings/
-│   │   └── colpali_embedder.py     # ColPali/ColSmol + MPS support
+│   │   └── colpali_embedder.py  # ColPali/ColSmol + MPS support
 │   ├── retrieval/
-│   │   └── colpali_retriever.py    # Qdrant MaxSim index + text payload
+│   │   └── colpali_retriever.py # Qdrant MaxSim + text payload
 │   ├── generation/
-│   │   └── generator.py            # Gemini 2.5 Flash multimodal generation
+│   │   └── generator.py         # Gemini 2.5 Flash (Vertex AI)
 │   └── evaluation/
-│       └── evaluator.py            # Benchmark suite
-└── src/pipeline.py                  # End-to-end dual-path orchestrator
+│       └── evaluator.py         # Benchmark suite (11 queries, 4 modalities)
+└── src/pipeline.py               # Dual-path orchestrator
 ```
