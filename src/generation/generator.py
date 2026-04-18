@@ -1,13 +1,20 @@
-"""Gemini-based multimodal answer generation.
+from __future__ import annotations
+
+"""Gemini-based multimodal answer generation via Vertex AI.
 
 Receives BOTH page images (from ColPali retrieval) AND structured text/tables
 (from pdfplumber extraction) for maximum accuracy.
 """
 
-import google.generativeai as genai
+from google import genai
+from google.genai import types
+from google.oauth2 import service_account
 from PIL import Image
 
-from config import GOOGLE_API_KEY, GEMINI_MODEL, LLM_TEMPERATURE
+from config import (
+    GOOGLE_CREDENTIALS_JSON, GOOGLE_PROJECT, GOOGLE_LOCATION,
+    GEMINI_MODEL, LLM_TEMPERATURE,
+)
 from src.retrieval.colpali_retriever import PageResult
 
 
@@ -28,11 +35,16 @@ Rules:
 class AnswerGenerator:
     """Generates answers from page images + structured text using Gemini."""
 
-    def __init__(self, api_key: str = GOOGLE_API_KEY, model: str = GEMINI_MODEL):
-        genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel(
-            model_name=model,
-            system_instruction=SYSTEM_PROMPT,
+    def __init__(self, model: str = GEMINI_MODEL):
+        credentials = service_account.Credentials.from_service_account_file(
+            str(GOOGLE_CREDENTIALS_JSON),
+            scopes=["https://www.googleapis.com/auth/cloud-platform"],
+        )
+        self.client = genai.Client(
+            vertexai=True,
+            project=GOOGLE_PROJECT,
+            location=GOOGLE_LOCATION,
+            credentials=credentials,
         )
         self.model_name = model
 
@@ -40,38 +52,33 @@ class AnswerGenerator:
         self,
         query: str,
         pages: list[PageResult],
-        page_texts: dict[int, str] | None = None,
+        page_texts: dict[int, str] = None,
     ) -> dict:
-        """Generate an answer from page images + structured text.
-
-        Args:
-            query: The user's question.
-            pages: ColPali-retrieved pages with images.
-            page_texts: Mapping of page_number → extracted text/tables.
-        """
+        """Generate an answer from page images + structured text."""
         page_texts = page_texts or {}
 
-        # Build multimodal prompt: images + structured text interleaved
-        content = []
+        parts = []
 
         for page in pages:
-            # Visual: page image
             img = Image.open(page.image_path)
-            content.append(img)
-            content.append(f"[Above: Page {page.page_number} from {page.source_file}]")
+            parts.append(img)
+            parts.append("[Above: Page {} from {}]".format(page.page_number, page.source_file))
 
-            # Structured: extracted text and tables for this page
             extracted = page_texts.get(page.page_number, "")
             if extracted:
-                content.append(
-                    f"\n--- Extracted content from Page {page.page_number} ---\n{extracted}\n"
+                parts.append(
+                    "\n--- Extracted content from Page {} ---\n{}\n".format(
+                        page.page_number, extracted
+                    )
                 )
 
-        content.append(f"\nQuestion: {query}")
+        parts.append("\nQuestion: {}".format(query))
 
-        response = self.model.generate_content(
-            content,
-            generation_config=genai.types.GenerationConfig(
+        response = self.client.models.generate_content(
+            model=self.model_name,
+            contents=parts,
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_PROMPT,
                 temperature=LLM_TEMPERATURE,
                 max_output_tokens=1024,
             ),
@@ -81,13 +88,12 @@ class AnswerGenerator:
 
         citations = []
         for page in pages:
-            has_text = bool(page_texts.get(page.page_number))
             citations.append({
                 "page": page.page_number,
                 "source": page.source_file,
                 "score": round(page.score, 2),
                 "image_path": page.image_path,
-                "has_extracted_text": has_text,
+                "extracted_text": page_texts.get(page.page_number, ""),
             })
 
         return {

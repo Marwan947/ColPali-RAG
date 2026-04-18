@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Evaluation suite for the dual-path RAG system.
 
 Benchmarks retrieval and generation across text, table, image, and
@@ -134,7 +136,7 @@ class RAGEvaluator:
 
             # Check if extracted text was used
             has_extracted = any(
-                c.get("has_extracted_text", False) for c in response.get("citations", [])
+                c.get("extracted_text", "") for c in response.get("citations", [])
             )
 
             result = {

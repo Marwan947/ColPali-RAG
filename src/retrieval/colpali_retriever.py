@@ -1,7 +1,9 @@
+from __future__ import annotations
+
 """Qdrant-based ColPali retriever with native MaxSim scoring.
 
-Qdrant handles multi-vector storage and MaxSim comparison natively,
-so we don't need to implement scoring manually.
+Stores both ColPali multi-vector embeddings AND extracted text/table
+chunks as payload, so everything is persistent and retrieved together.
 """
 
 import uuid
@@ -16,11 +18,12 @@ from config import QDRANT_URL, QDRANT_COLLECTION, QDRANT_VECTOR_NAME
 
 @dataclass
 class PageResult:
-    """A retrieved page with its metadata and relevance score."""
+    """A retrieved page with its metadata, text, and relevance score."""
     page_number: int
     source_file: str
     image_path: str
     score: float
+    extracted_text: str = ""  # Structured text from Path A
 
     def load_image(self) -> Image.Image:
         return Image.open(self.image_path)
@@ -29,8 +32,9 @@ class PageResult:
 class ColPaliIndex:
     """Qdrant-backed index for ColPali multi-vector page embeddings.
 
-    Uses Qdrant's native MultiVectorComparator.MAX_SIM for scoring,
-    matching the ColBERT-style late interaction mechanism.
+    Each page point stores:
+      - vector:  ColPali multi-vector embedding (for MaxSim retrieval)
+      - payload: source_file, page_number, image_path, extracted_text
     """
 
     def __init__(self, vector_dim: int, url: str = QDRANT_URL):
@@ -62,8 +66,19 @@ class ColPaliIndex:
         page_numbers: list[int],
         image_paths: list[str],
         embeddings: list,
+        page_texts: dict[int, str] = None,
     ):
-        """Add page embeddings to Qdrant."""
+        """Add page embeddings and extracted text to Qdrant.
+
+        Args:
+            source_file: PDF filename.
+            page_numbers: List of page numbers.
+            image_paths: List of page image file paths.
+            embeddings: List of ColPali multi-vector embeddings.
+            page_texts: Mapping of page_number → extracted text/tables.
+        """
+        page_texts = page_texts or {}
+
         for page_num, img_path, emb in zip(page_numbers, image_paths, embeddings):
             self.client.upsert(
                 self.collection_name,
@@ -75,13 +90,17 @@ class ColPaliIndex:
                             "source_file": source_file,
                             "page_number": page_num,
                             "image_path": img_path,
+                            "extracted_text": page_texts.get(page_num, ""),
                         },
                     )
                 ],
             )
 
     def search(self, query_embedding: np.ndarray, top_k: int = 3) -> list[PageResult]:
-        """Retrieve top-k pages using Qdrant's native MaxSim scoring."""
+        """Retrieve top-k pages using Qdrant's native MaxSim scoring.
+
+        Returns page results with both image paths and extracted text.
+        """
         results = self.client.query_points(
             self.collection_name,
             query=query_embedding,
@@ -96,6 +115,7 @@ class ColPaliIndex:
                 source_file=point.payload["source_file"],
                 image_path=point.payload["image_path"],
                 score=point.score,
+                extracted_text=point.payload.get("extracted_text", ""),
             )
             for point in results
         ]

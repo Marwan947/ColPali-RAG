@@ -29,7 +29,9 @@ CHUNK_OVERLAP = 64
 # Retrieval
 TOP_K = 3
 
-# LLM (Gemini multimodal)
-GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY", "")
-GEMINI_MODEL = "gemini-2.0-flash"
+# LLM (Gemini via Vertex AI)
+GOOGLE_CREDENTIALS_JSON = PROJECT_ROOT / "apis-for-interns-770d1d7a9d70.json"
+GOOGLE_PROJECT = "apis-for-interns"
+GOOGLE_LOCATION = "us-central1"
+GEMINI_MODEL = "gemini-2.5-flash"
 LLM_TEMPERATURE = 0.1
